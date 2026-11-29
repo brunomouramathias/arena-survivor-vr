@@ -107,7 +107,8 @@ pessoal e o guia **Como jogar** com todos os controles e a estratégia de cada o
 | Esquiva | `Shift` ou `Espaço` |
 | Trocar de arma | `1` `2` `3` ou roda do mouse |
 | Loja: comprar | clique no item |
-| Loja: próxima onda | `Espaço`, `Enter`, `N` ou `Esc` |
+| Pausar / retomar | `Esc` |
+| Loja: próxima onda | clique em um item e depois no botão **PRÓXIMA ONDA** |
 | Game over / vitória: reiniciar | `R`, `Enter`, `Espaço` ou clique |
 
 ## Como executar
@@ -173,6 +174,7 @@ Os testes ficam em `Tools ▸ Arena` no menu do editor e gravam relatórios em `
 | **Teste Sons de Dano e Morte** (play mode) | clipes ligados na cena, pico dos arquivos, golpe tocando a 0,45, cura silenciosa e nocaute a 0,50 | [`docs/screens/audio/sons.txt`](docs/screens/audio/sons.txt) |
 | **Teste Aviso de Torre Caindo** (play mode) | aviso aparece ao derrubar a torre com o lado certo e o placar de torres, e desvanece sozinho | [`docs/screens/hud/torre.txt`](docs/screens/hud/torre.txt) |
 | **Teste Loja** (play mode) | fim de onda → ícone de poder → loja com compra → próxima onda; e loja sem tela não travando o jogo | [`docs/screens/loja/fluxo.txt`](docs/screens/loja/fluxo.txt) |
+| **Teste Pausa / Menu → Arena** (play mode) | sessão começa no menu, carrega a Arena, confere criação da loja/pausa, ESC, retomada, loja e segunda partida | [`docs/screens/fluxo/menu_arena.txt`](docs/screens/fluxo/menu_arena.txt) |
 | **Teste Tiro das Armas** (play mode) | pistola, escopeta e arma de energia atirando depois de desbloqueadas (loja e poder) e troca automática com munição esgotada | [`docs/screens/armas/tiro_armas.txt`](docs/screens/armas/tiro_armas.txt) |
 | **Teste Anti-Travamento** (play mode) | pausa/loja nunca deixam o `Time.timeScale` em 0 sem tela | [`docs/teste_travamento.txt`](docs/teste_travamento.txt) |
 

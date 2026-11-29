@@ -513,9 +513,8 @@ namespace ArenaSurvivor.UI
                 ("R",                "Recarregar"),
                 ("SHIFT / ESPAÇO",   "Esquiva rápida"),
                 ("1   2   3",        "Trocar de arma (ou roda do mouse)"),
-                ("CLIQUE",           "Comprar na loja entre ondas"),
-                ("ESPAÇO / ENTER",   "Fechar a loja e começar a próxima onda"),
-                ("ESC",              "Sair da loja / fechar janelas"),
+                ("CLIQUE NO ITEM",   "Comprar e liberar a próxima onda"),
+                ("ESC",              "Pausar / retomar o jogo"),
             };
 
             float rowY = colY - 44f;
