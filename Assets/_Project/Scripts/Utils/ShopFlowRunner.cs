@@ -106,6 +106,14 @@ namespace ArenaSurvivor.Utils
             }
 
             // ── 3b) o clique do mouse realmente compra? ─────────────────────
+            bool nextLockedBefore = shopScreen != null && shopScreen.NextWaveButton != null &&
+                                    !shopScreen.NextWaveButton.interactable;
+            bool gatedBefore = shopScreen != null && !shopScreen.CanAdvance;
+            sb.AppendLine($"[3b] próxima onda travada antes de clicar: botão={nextLockedBefore} regra={gatedBefore} => {((nextLockedBefore && gatedBefore) ? "PASS" : "FAIL")}");
+
+            bool buyOk = false;
+            bool nextUnlocked = false;
+            bool nextClicked = false;
             if (shopScreen != null && shopScreen.IsVisible)
             {
                 var shopMgr = FindAnyObjectByType<ArenaSurvivor.Shop.ShopManager>();
@@ -118,12 +126,22 @@ namespace ArenaSurvivor.Utils
 
                 int after = shopMgr != null ? shopMgr.GetUpgradeLevel(ArenaSurvivor.Shop.UpgradeType.Damage) : -2;
                 int moneyAfter = score != null ? score.Currency : 0;
-                bool buyOk = clicked && after == before + 1 && moneyAfter < moneyBefore;
+                buyOk = clicked && after == before + 1 && moneyAfter < moneyBefore;
+                nextUnlocked = shopScreen.CanAdvance && shopScreen.NextWaveButton != null &&
+                               shopScreen.NextWaveButton.interactable;
                 sb.AppendLine($"[3b] clique no 1º botão: raycast={clicked} nível DANO {before}->{after} pontos {moneyBefore}->{moneyAfter} => {(buyOk ? "PASS" : "FAIL")}");
+                sb.AppendLine($"[3b] próxima onda liberada após o clique: regra={shopScreen.CanAdvance} botão={nextUnlocked} => {(nextUnlocked ? "PASS" : "FAIL")}");
+
+                nextClicked = ClickByRaycast(shopScreen.NextWaveButton);
+                if (!nextClicked && shopScreen.NextWaveButton != null)
+                {
+                    shopScreen.NextWaveButton.onClick.Invoke();
+                    nextClicked = true;
+                    sb.AppendLine("[3b] raycast não alcançou o botão; usei onClick.Invoke()");
+                }
             }
 
             // ── 4) "PRÓXIMA ONDA" volta ao combate ──────────────────────────
-            shopScreen?.Close();
             yield return new WaitForSecondsRealtime(1.0f);
             bool backOk = gm != null && gm.CurrentState == GameState.Playing && Mathf.Approximately(Time.timeScale, 1f);
             sb.AppendLine($"[4] após continuar: estado={gm?.CurrentState} timeScale={Time.timeScale} telaVisivel={shopScreen?.IsVisible} => {(backOk ? "PASS" : "FAIL")}");
@@ -156,7 +174,7 @@ namespace ArenaSurvivor.Utils
             sb.AppendLine($"[7] estado={gm?.CurrentState} timeScale={Time.timeScale} painel de vitória visível={victoryOk} => {(victoryOk ? "PASS" : "FAIL")}");
 
             sb.AppendLine($"\nErros/exceções: {errors}");
-            sb.AppendLine($"RESULTADO: {(shopOk && backOk && nextOk && guardOk && victoryOk && errors == 0 ? "PASS" : "FAIL")}");
+            sb.AppendLine($"RESULTADO: {(shopOk && buyOk && nextUnlocked && nextClicked && backOk && nextOk && guardOk && victoryOk && errors == 0 ? "PASS" : "FAIL")}");
             Finish();
         }
 

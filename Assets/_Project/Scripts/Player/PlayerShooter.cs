@@ -22,6 +22,15 @@ namespace ArenaSurvivor.Player
 
         private InputService inputService;
 
+        // Depois de fechar a loja/pausa com um clique, ignora o tiro por alguns instantes.
+        // Sem isso, o mesmo clique que fecha o painel também dispara uma bala.
+        private static float inputBlockedUntil;
+
+        public static void BlockInput(float seconds)
+        {
+            inputBlockedUntil = Mathf.Max(inputBlockedUntil, Time.unscaledTime + Mathf.Max(0f, seconds));
+        }
+
         private void Awake()
         {
             controller = GetComponent<PlayerController>();
@@ -43,6 +52,8 @@ namespace ArenaSurvivor.Player
                 else
                     return;
             }
+
+            if (Time.unscaledTime < inputBlockedUntil) return;
 
             if (inputService == null)
                 inputService = InputService.Instance ?? FindAnyObjectByType<InputService>();

@@ -1,0 +1,15 @@
+﻿=== TESTE: pausa (ESC) -> continuar / sair para o menu ===
+Data: 2026-11-28 17:19:26
+[1] arena em combate: estado=Playing timeScale=1 => PASS
+[2] pausa: estado=Paused timeScale=0 tela=True botões=3 => PASS
+      'JOGO PAUSADO'
+      'O tempo parou. Escolha uma opção.'
+      'CONTINUAR'
+      'REINICIAR PARTIDA'
+      'SAIR PARA O MENU'
+      'ESC também retoma o jogo'
+[3] continuar: clique=True estado=Playing timeScale=1 tela=False => PASS
+[4] sair para o menu: clique=True cena=MainMenu estado=Menu timeScale=1 => PASS
+
+Erros/exceções: 0
+RESULTADO: PASS

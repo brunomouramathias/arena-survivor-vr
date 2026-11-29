@@ -1,0 +1,15 @@
+=== TESTE: MainMenu -> Arena (loja e pausa criadas no LoadScene) ===
+Data: 2026-11-28 21:05:36
+[1] sessão começou no menu: cena=MainMenu gm=True => PASS
+[2] menu sem telas da arena: loja=False pausa=False => PASS
+[3] arena carregada: cena=Arena estado=Playing timeScale=1 => PASS
+[4] telas criadas após LoadScene: loja=True pausa=True => PASS
+[4b] UIManager legado: objeto=Canvas_HUD ativoNaHierarquia=False componente=True
+[5] pausa funciona: estado=Paused timeScale=0 tela=True => PASS
+[6] retomou: estado=Playing timeScale=1 => PASS
+[7] loja abre: estado=Shop timeScale=0 tela=True => PASS
+[8] loja fecha: estado=Playing timeScale=1 => PASS
+[9] segunda partida: cena=Arena estado=Playing loja=True pausa=True => PASS
+
+Erros/exceções: 0
+RESULTADO: PASS

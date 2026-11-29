@@ -20,8 +20,18 @@ namespace ArenaSurvivor.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            // RuntimeInitializeOnLoadMethod só roda UMA vez, na primeira cena da sessão.
+            // Se o jogo começa no MainMenu, a Arena carrega depois e a loja nunca seria criada.
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+            HandleSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+        }
+
+        private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name != "Arena") return;
             if (Instance != null) return;
-            if (SceneManager.GetActiveScene().name != "Arena") return;
+
             var go = new GameObject("ShopScreen");
             go.AddComponent<ShopScreen>();
         }
@@ -44,9 +54,19 @@ namespace ArenaSurvivor.UI
         private Text     titleText;
         private Text     pointsText;
         private Text     hintText;
+        private Button   nextButton;
+        private Text     nextLabel;
+        private bool     hasInteracted;
+        private string   feedback;
+        private float    feedbackUntil;
         private bool     built;
 
         public bool IsVisible => root != null && root.activeInHierarchy;
+
+        // A próxima onda só libera depois que o jogador clicar em um item da loja.
+        // Sem isso, um clique perdido (ou a tecla Espaço) pulava a loja sem querer.
+        public bool CanAdvance => hasInteracted;
+        public Button NextWaveButton => nextButton;
 
         // ── ciclo de vida ────────────────────────────────────────────────────
         private void Awake()
@@ -75,7 +95,17 @@ namespace ArenaSurvivor.UI
         {
             if (!built) Build();
             EnsureCamera();
+
+            bool firstShow = !root.activeInHierarchy;
             root.SetActive(true);
+
+            if (firstShow)
+            {
+                hasInteracted = false;
+                feedback = null;
+                feedbackUntil = 0f;
+            }
+
             Refresh();
 
             Cursor.visible   = true;
@@ -110,18 +140,26 @@ namespace ArenaSurvivor.UI
         {
             if (!IsVisible) return;
             EnsureCamera();
+        }
 
-            // Sempre há como sair — teclado ou botão
-            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) ||
-                Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.N) ||
-                Input.GetKeyDown(KeyCode.Escape))
+        // Só o botão "PRÓXIMA ONDA" fecha a loja (nada de atalho de teclado).
+        private void Advance()
+        {
+            if (!hasInteracted)
             {
-                Close();
+                feedback = "CLIQUE EM UM ATRIBUTO DA LOJA PRIMEIRO";
+                feedbackUntil = Time.unscaledTime + 2.5f;
+                RefreshHint();
+                return;
             }
+            Close();
         }
 
         public void Close()
         {
+            // Evita que o clique do botão vire um tiro no primeiro frame de combate.
+            ArenaSurvivor.Player.PlayerShooter.BlockInput(0.25f);
+
             if (ShopManager.Instance != null) ShopManager.Instance.CloseShop();
             else GameManager.Instance?.SetState(GameState.Playing);
         }
@@ -151,14 +189,52 @@ namespace ArenaSurvivor.UI
 
             foreach (var r in rows)
             {
-                if (r.label != null) r.label.text = r.caption();
-                if (r.button != null) r.button.interactable = r.enabled();
+                if (r.label != null)
+                {
+                    r.label.text = r.caption();
+                    // Fica sempre clicável: se não puder comprar, o clique mostra o aviso
+                    // e conta como interação (libera a próxima onda). Assim ninguém trava
+                    // na loja por estar sem pontos.
+                    r.label.color = r.enabled() ? Color.white : new Color(0.58f, 0.63f, 0.72f);
+                }
+                if (r.button != null) r.button.interactable = true;
             }
+
+            if (nextButton != null) nextButton.interactable = hasInteracted;
+
+            if (nextLabel != null)
+                nextLabel.text = hasInteracted ? "PRÓXIMA ONDA  ▶" : "CLIQUE EM UM ITEM PARA LIBERAR";
+
+            RefreshHint();
+        }
+
+        private void RefreshHint()
+        {
+            if (hintText == null) return;
+
+            if (Time.unscaledTime < feedbackUntil && !string.IsNullOrEmpty(feedback))
+            {
+                hintText.text = feedback;
+                hintText.color = new Color(1f, 0.80f, 0.45f);
+                return;
+            }
+
+            hintText.color = new Color(0.72f, 0.78f, 0.9f);
+            hintText.text = hasInteracted
+                ? "Clique em PRÓXIMA ONDA para começar a próxima onda."
+                : "OBRIGATÓRIO: clique em um atributo da loja para liberar a próxima onda.";
         }
 
         private void Buy(Row row)
         {
-            row.buy();
+            bool bought = row.buy();
+            hasInteracted = true;
+
+            feedback = bought
+                ? "COMPRADO! ESCOLHA OUTRO ITEM OU CLIQUE EM PRÓXIMA ONDA."
+                : "PONTOS INSUFICIENTES OU ITEM JÁ DESBLOQUEADO.";
+            feedbackUntil = Time.unscaledTime + 2.5f;
+
             Refresh();
         }
 
@@ -234,13 +310,17 @@ namespace ArenaSurvivor.UI
                 () => shop != null && shop.TryUnlockEnergyGun(),
                 () => shop != null && !shop.IsEnergyGunUnlocked && CanAfford(shop.EnergyGunCost));
 
-            // Botão continuar
-            var next = MakeButton(card.transform, font, "PRÓXIMA ONDA  ▶", new Vector2(0f, -330f),
-                                  new Vector2(620f, 92f), new Color(0.85f, 0.45f, 0.12f));
-            next.onClick.AddListener(Close);
+            // Botão continuar — começa travado e só libera depois de clicar em um item
+            nextButton = MakeButton(card.transform, font, "CLIQUE EM UM ITEM PARA LIBERAR",
+                                    new Vector2(0f, -330f), new Vector2(720f, 92f),
+                                    new Color(0.85f, 0.45f, 0.12f));
+            nextLabel = nextButton.GetComponentInChildren<Text>();
+            nextButton.interactable = false;
+            nextButton.onClick.AddListener(Advance);
 
-            hintText = MakeText(card.transform, font, "ESPAÇO / ENTER continua   ·   ESC volta ao combate",
-                                26, new Color(0.72f, 0.78f, 0.9f), new Vector2(0f, -400f), new Vector2(900f, 40f));
+            hintText = MakeText(card.transform, font,
+                                "OBRIGATÓRIO: clique em um atributo da loja para liberar a próxima onda.",
+                                24, new Color(0.72f, 0.78f, 0.9f), new Vector2(0f, -400f), new Vector2(940f, 44f));
         }
 
         private void AddRow(Transform parent, Font font, float y, System.Func<string> caption,

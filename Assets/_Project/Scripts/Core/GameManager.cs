@@ -145,7 +145,10 @@ namespace ArenaSurvivor.Core
             if (state == GameState.Shop)
                 return UI.ShopScreen.Instance != null && UI.ShopScreen.Instance.IsVisible;
 
-            // Pausa: sem UIManager ativo ninguém consegue retomar pela tecla Esc
+            if (state == GameState.Paused)
+                return UI.PauseScreen.Instance != null && UI.PauseScreen.Instance.IsVisible;
+
+            // Pausa no menu antigo: sem UIManager ativo ninguém retoma pela tecla Esc
             if (!uiManagerSearched)
             {
                 cachedUIManager = FindAnyObjectByType<UI.UIManager>();

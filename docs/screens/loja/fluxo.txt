@@ -1,20 +1,22 @@
 ﻿=== TESTE: ícone de poder -> loja -> próxima onda ===
-Data: 2026-11-21 11:25:39
-ShopScreen na cena: True | estado=Playing timeScale=1 onda=1/Spawning
+Data: 2026-11-28 17:01:42
+ShopScreen na cena: True | estado=Playing timeScale=1 onda=1/Preparing
 [1] onda limpa? state=Cleared inimigos=0
-[2] ícone de poder brotou: True pos=(18.38, 1.18, 6.60) ativos=1
+[2] ícone de poder brotou: True pos=(18.15, 1.18, -5.71) ativos=1
 [2] ícone coletado: True
 [3] estado=Shop timeScale=0 telaVisivel=True botões=6 visíveis=6 => PASS
       'ONDA 1 CONCLUÍDA  —  LOJA'
-      'PONTOS: 187'
+      'PONTOS: 347'
       'DANO  +10%   ·   Lv 0/5  ·  80 pts'
       'RECARGA  +15%   ·   Lv 0/5  ·  80 pts'
       'VIDA MÁXIMA  +20   ·   Lv 0/5  ·  80 pts'
       'ESCOPETA  —  150 pts'
       'ARMA DE ENERGIA  —  350 pts'
-      'PRÓXIMA ONDA  ▶'
-      'ESPAÇO / ENTER continua   ·   ESC volta ao combate'
-[3b] clique no 1º botão: raycast=True nível DANO 0->1 pontos 187->107 => PASS
+      'CLIQUE EM UM ITEM PARA LIBERAR'
+      'OBRIGATÓRIO: clique em um atributo da loja para liberar a próxima onda.'
+[3b] próxima onda travada antes de clicar: botão=True regra=True => PASS
+[3b] clique no 1º botão: raycast=True nível DANO 0->1 pontos 347->267 => PASS
+[3b] próxima onda liberada após o clique: regra=True botão=True => PASS
 [4] após continuar: estado=Playing timeScale=1 telaVisivel=False => PASS
 [5] onda=2/Spawning inimigos=1 timeScale=1 => PASS
 [6] loja sem tela: estado=Playing timeScale=1 => PASS
