@@ -22,6 +22,14 @@ MonoBehaviour:
   projectileSpeed: 40
   projectileRange: 80
   piercing: 1
+  tintWeapon: 1
+  weaponColor: {r: 0.05, g: 0.78, b: 1, a: 1}
+  projectileKind: 2
+  projectileColor: {r: 0.12, g: 0.9, b: 1, a: 1}
+  projectileScale: {x: 0.26, y: 0.26, z: 1.05}
+  projectileTrailTime: 0.25
+  projectileTrailWidth: 1.6
+  projectileLightIntensity: 2.8
   clipSize: 30
   reserveAmmo: 120
   reloadTime: 1.6

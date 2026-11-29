@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using ArenaSurvivor.Enemies;
 
@@ -35,7 +36,35 @@ namespace ArenaSurvivor.Weapons
         // instanciadas na hora e devem ser destruídas ao fim do voo
         public bool IsPooled { get; set; }
 
+        // Identidade visual aplicada pela arma no momento do disparo. Não altera
+        // hitRadius, dano, velocidade nem alcance — só a aparência do tiro.
+        public ProjectileKind VisualKind => visualKind;
+        public Color VisualColor => visualColor;
+        public Vector3 VisualScale => visualScale;
+
+        private ProjectileKind visualKind = ProjectileKind.Bullet;
+        private Color visualColor = new Color(1f, 0.55f, 0.1f, 1f);
+        private Vector3 visualScale = Vector3.one;
+        private bool visualConfigured;
+
+        private MeshFilter meshFilter;
+        private MeshRenderer meshRenderer;
+        private TrailRenderer trailRenderer;
+        private Light bulletLight;
+        private ParticleSystem flames;
+        private Mesh defaultMesh;
+        private Material originalMaterial;
+
+        private static Mesh sphereMesh;
+        private static readonly Dictionary<Vector3, Mesh> scaledSphereMeshes = new Dictionary<Vector3, Mesh>();
+        private static Material unlitVisualMaterial;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private MaterialPropertyBlock visualBlock;
+
         private static readonly Collider[] buffer = new Collider[24];
+
+        private void Awake() => CacheVisuals();
 
         private static Transform poolHome;
 
@@ -48,6 +77,156 @@ namespace ArenaSurvivor.Weapons
         }
 
         public float HitRadius => hitRadius;
+
+        // Pistola mantém a bala metálica original. Escopeta vira um bago redondo
+        // laranja e a arma de energia vira um dardo ciano alongado. A colisão
+        // continua usando o mesmo hitRadius — isto é 100% visual.
+        public void ApplyVisual(ProjectileKind kind, Color color, Vector3 scale,
+                                float trailTime, float trailWidthMultiplier, float lightIntensity)
+        {
+            CacheVisuals();
+
+            visualKind = kind;
+            visualColor = color;
+            visualScale = scale;
+            visualConfigured = true;
+
+            // A escala é aplicada nos VÉRTICES do mesh, não no Transform.
+            // Assim o CapsuleCollider do prefab continua com o mesmo tamanho no mundo
+            // e o dano/colisão não mudam — só a aparência do tiro.
+            transform.localScale = Vector3.one;
+
+            if (kind == ProjectileKind.Bullet)
+            {
+                if (meshFilter != null && defaultMesh != null) meshFilter.sharedMesh = defaultMesh;
+                if (meshRenderer != null) meshRenderer.sharedMaterial = originalMaterial;
+                return;
+            }
+
+            if (meshFilter != null) meshFilter.sharedMesh = ScaledSphereMesh(scale);
+            if (meshRenderer != null)
+            {
+                var mat = UnlitVisualMaterial();
+                if (mat != null) meshRenderer.sharedMaterial = mat;
+                SetRendererColor(meshRenderer, color);
+            }
+
+            if (trailRenderer != null)
+            {
+                trailRenderer.time = Mathf.Max(0.02f, trailTime);
+                trailRenderer.widthMultiplier = Mathf.Max(0.02f, trailWidthMultiplier);
+                trailRenderer.colorGradient = BuildTrailGradient(color);
+                SetRendererColor(trailRenderer, Color.white);
+            }
+
+            if (bulletLight != null)
+            {
+                bulletLight.color = color;
+                bulletLight.intensity = Mathf.Max(0f, lightIntensity);
+                bulletLight.range = kind == ProjectileKind.EnergyBolt ? 3.2f : 1.8f;
+            }
+
+            if (flames != null)
+            {
+                var main = flames.main;
+                main.startColor = color;
+                var particleRenderer = flames.GetComponent<ParticleSystemRenderer>();
+                if (particleRenderer != null) SetRendererColor(particleRenderer, Color.white);
+            }
+        }
+
+        private void CacheVisuals()
+        {
+            if (meshFilter == null) meshFilter = GetComponent<MeshFilter>();
+            if (meshRenderer == null) meshRenderer = GetComponent<MeshRenderer>();
+            if (trailRenderer == null) trailRenderer = GetComponent<TrailRenderer>();
+            if (bulletLight == null) bulletLight = GetComponentInChildren<Light>(true);
+            if (flames == null) flames = GetComponentInChildren<ParticleSystem>(true);
+            if (defaultMesh == null && meshFilter != null) defaultMesh = meshFilter.sharedMesh;
+            if (originalMaterial == null && meshRenderer != null) originalMaterial = meshRenderer.sharedMaterial;
+        }
+
+        private void SetRendererColor(Renderer renderer, Color color)
+        {
+            if (visualBlock == null) visualBlock = new MaterialPropertyBlock();
+            visualBlock.Clear();
+            renderer.GetPropertyBlock(visualBlock);
+            visualBlock.SetColor(BaseColorId, color);
+            visualBlock.SetColor(ColorId, color);
+            renderer.SetPropertyBlock(visualBlock);
+        }
+
+        private static Gradient BuildTrailGradient(Color color)
+        {
+            Color bright = Color.Lerp(Color.white, color, 0.35f);
+            Color mid = new Color(color.r, color.g, color.b, 1f);
+            Color dim = new Color(color.r * 0.45f, color.g * 0.45f, color.b * 0.45f, 1f);
+
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(bright, 0f),
+                    new GradientColorKey(mid, 0.25f),
+                    new GradientColorKey(dim, 0.75f),
+                    new GradientColorKey(dim * 0.25f, 1f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(1f, 0f),
+                    new GradientAlphaKey(0.85f, 0.35f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            return gradient;
+        }
+
+        private static Mesh SphereMesh()
+        {
+            if (sphereMesh != null) return sphereMesh;
+
+            var temp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            sphereMesh = temp.GetComponent<MeshFilter>().sharedMesh;
+            Destroy(temp);
+            return sphereMesh;
+        }
+
+        // Copia o mesh da esfera e multiplica os vértices pela escala desejada.
+        // O Transform fica em 1,1,1 para o collider não encolher/esticar junto.
+        private static Mesh ScaledSphereMesh(Vector3 scale)
+        {
+            if (scaledSphereMeshes.TryGetValue(scale, out var cached) && cached != null) return cached;
+
+            var baseMesh = SphereMesh();
+            if (baseMesh == null) return null;
+
+            var mesh = Object.Instantiate(baseMesh);
+            mesh.name = "Sphere_Projectile";
+
+            var vertices = baseMesh.vertices;
+            for (int i = 0; i < vertices.Length; i++)
+                vertices[i] = Vector3.Scale(vertices[i], scale);
+
+            mesh.vertices = vertices;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            scaledSphereMeshes[scale] = mesh;
+            return mesh;
+        }
+
+        private static Material UnlitVisualMaterial()
+        {
+            if (unlitVisualMaterial != null) return unlitVisualMaterial;
+
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            if (shader == null) return null;
+
+            unlitVisualMaterial = new Material(shader) { name = "Mat_Projectile_Visual" };
+            unlitVisualMaterial.SetColor("_BaseColor", Color.white);
+            unlitVisualMaterial.SetColor("_Color", Color.white);
+            return unlitVisualMaterial;
+        }
 
         public void Initialize(float spd, float dmg, float rng, bool pierce, bool enemyProjectile = false)
         {
@@ -198,6 +377,7 @@ namespace ArenaSurvivor.Weapons
             {
                 var fx = Instantiate(impactPrefab, transform.position, Quaternion.LookRotation(-flyingDirection));
                 fx.transform.localScale = Vector3.one * 2.2f;   // faíscas visíveis no tamanho do jogo
+                if (visualConfigured && visualKind != ProjectileKind.Bullet) TintEffect(fx, visualColor);
                 Destroy(fx, 1.2f);
             }
 
@@ -212,6 +392,29 @@ namespace ArenaSurvivor.Weapons
                 transform.SetParent(home, false);
                 transform.localPosition = Vector3.zero;
                 transform.localRotation = Quaternion.identity;
+            }
+        }
+
+        // O impacto nasce laranja no prefab; para bago/energia ele acompanha a cor do tiro.
+        private static void TintEffect(GameObject fx, Color color)
+        {
+            if (fx == null) return;
+
+            foreach (var light in fx.GetComponentsInChildren<Light>(true))
+                light.color = color;
+
+            var block = new MaterialPropertyBlock();
+            foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main = ps.main;
+                main.startColor = color;
+
+                var psr = ps.GetComponent<ParticleSystemRenderer>();
+                if (psr == null) continue;
+                psr.GetPropertyBlock(block);
+                block.SetColor(BaseColorId, Color.white);
+                block.SetColor(ColorId, Color.white);
+                psr.SetPropertyBlock(block);
             }
         }
     }

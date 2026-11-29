@@ -14,6 +14,10 @@ namespace ArenaSurvivor.Weapons
         [SerializeField] private Transform  muzzlePoint;
         [SerializeField] private AudioSource audioSource;
 
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private MaterialPropertyBlock weaponBlock;
+
         private int   currentClip;
         private int   currentReserve;
         private bool  isReloading;
@@ -30,6 +34,12 @@ namespace ArenaSurvivor.Weapons
         public bool  IsReloading    => isReloading;
         public bool  IsUnlocked     { get; private set; }
 
+        // Usados pelo teste visual: conferem se a arma realmente recebeu a cor
+        // e qual tipo de projétil ela dispara.
+        public bool  HasCustomWeaponColor => data != null && data.tintWeapon;
+        public Color WeaponColor          => data != null ? data.weaponColor : Color.white;
+        public ProjectileKind VisualProjectileKind => data != null ? data.projectileKind : ProjectileKind.Bullet;
+
         // Sem pente e sem reserva: a arma não atira mais (a pistola tem reserva infinita, nunca fica seca)
         public bool  IsDry          => currentClip <= 0 && currentReserve <= 0 && data != null && data.reserveAmmo >= 0;
 
@@ -45,6 +55,26 @@ namespace ArenaSurvivor.Weapons
             if (audioSource != null) audioSource.playOnAwake = false;
 
             EnsureInitialized();
+            ApplyVisualIdentity();
+        }
+
+        // Aplica a cor também quando a arma é ativada pela troca (2/3 ou roda).
+        // A pistola tem tintWeapon=false e mantém o metal original.
+        private void OnEnable() => ApplyVisualIdentity();
+
+        private void ApplyVisualIdentity()
+        {
+            if (data == null || !data.tintWeapon) return;
+            if (weaponBlock == null) weaponBlock = new MaterialPropertyBlock();
+
+            foreach (var renderer in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                weaponBlock.Clear();
+                renderer.GetPropertyBlock(weaponBlock);
+                weaponBlock.SetColor(BaseColorId, data.weaponColor);
+                weaponBlock.SetColor(ColorId, data.weaponColor);
+                renderer.SetPropertyBlock(weaponBlock);
+            }
         }
 
         // Inicializa munição, estado e pool. Idempotente e seguro ANTES do Awake:
@@ -176,6 +206,12 @@ namespace ArenaSurvivor.Weapons
 
             var proj = projectilePool.Get(origin, Quaternion.LookRotation(dir));
             proj.IsPooled = true;
+
+            // Só a aparência: forma, cor, escala visual, rastro e luz.
+            proj.ApplyVisual(data.projectileKind, data.projectileColor, data.projectileScale,
+                             data.projectileTrailTime, data.projectileTrailWidth,
+                             data.projectileLightIntensity);
+
             float dmg = data.damage;
 
             // Aplica multiplicador de dano

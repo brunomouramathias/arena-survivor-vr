@@ -151,3 +151,48 @@ voltar para a pistola — que tem reserva infinita — e avisar na tela
 comprada na loja 6→5, arma de energia pelo poder 30→29, volta para a pistola 11→10 e
 escopeta seca trocando sozinha para a pistola. 5/5 PASS, 0 erros
 (`docs/screens/armas/tiro_armas.txt`).
+
+---
+
+## Identidade visual das três armas (28/11/2026)
+
+Antes as três armas usavam o **mesmo modelo** e o **mesmo prefab de projétil**; a única
+diferença era a quantidade de bagos da escopeta. Agora cada uma tem corpo, tiro, rastro e luz
+próprios. **Nada de dano, cadência, velocidade, alcance, dispersão ou colisão foi alterado.**
+
+| Arma | Corpo | Projétil |
+|---|---|---|
+| Pistola | metal original (sem tint) | bala ogival original `Mesh_Bullet`, laranja |
+| Escopeta | vermelho-cobre `#F5570F` | 7 bagos redondos, escala 0,22, laranja `#FF6B0F` |
+| Energia | ciano `#0DC7FF` | dardo alongado `0,26 × 0,26 × 1,05`, ciano `#1FE6FF` |
+
+Implementação:
+
+- `WeaponData` ganhou somente campos visuais (`tintWeapon`, `weaponColor`,
+  `projectileKind`, `projectileColor`, `projectileScale`, rastro e luz).
+- `Weapon.ApplyVisualIdentity()` pinta o modelo com `MaterialPropertyBlock`
+  (`_BaseColor` e `_Color`), sem editar o material compartilhado. A pistola tem
+  `tintWeapon = false` e permanece com o metal original.
+- `Projectile.ApplyVisual()` troca mesh/material do tiro, aplica a cor no renderer,
+  no rastro e na luz. A escala é aplicada nos **vértices do mesh**, não no Transform:
+  assim o `CapsuleCollider` do prefab continua do mesmo tamanho e a colisão não muda.
+- O impacto de bago/energia herda a cor do tiro; a bala da pistola mantém o efeito original.
+
+### Prova automatizada
+
+`Tools ▸ Arena ▸ Teste Visual das Armas` (play mode) equipa as armas 1, 2 e 3, dispara e
+confere no renderer real: cor do corpo, tipo, cor, escala, mesh, material e quantidade de
+projéteis. Também salva um close-up de cada arma + tiro.
+
+Resultado em `docs/screens/armas/visual_armas.txt`:
+
+```
+[PISTOLA]  tiro: tipo=Bullet     mesh=Mesh_Bullet       quantidade=1/1 => PASS
+[ESCOPETA] tiro: tipo=Pellet     mesh=Sphere_Projectile quantidade=7/7 => PASS
+[ENERGIA]  tiro: tipo=EnergyBolt escala=(0.26,0.26,1.05)                 => PASS
+RESULTADO: PASS
+```
+
+| Pistola | Escopeta | Energia |
+|---|---|---|
+| ![Pistola](screens/armas/visual_pistola.png) | ![Escopeta](screens/armas/visual_escopeta.png) | ![Energia](screens/armas/visual_energia.png) |

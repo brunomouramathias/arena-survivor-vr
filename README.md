@@ -49,6 +49,9 @@ pessoal e o guia **Como jogar** com todos os controles e a estratégia de cada o
   O jogo termina quando a última torre cai.
 - **Três armas** com munição, recarga e recuo: pistola, escopeta e arma de energia
   (perfurante). Liberadas na loja ou pelos ícones de poder.
+- **Identidade visual por arma**: pistola com metal e bala originais; escopeta vermelho-cobre
+  com 7 bagos redondos; energia ciano com dardo alongado e rastro elétrico. Só a aparência
+  muda — dano, cadência, velocidade e colisão continuam iguais.
 - **Tiro reto** + colisão por varredura: a bala sai exatamente na direção da mira, não curva
   e não atravessa o inimigo entre frames. A escopeta abre os 7 bagos de forma **simétrica**
   (o centro do tiro continua no cursor) e a arma de energia atira sem dispersão.

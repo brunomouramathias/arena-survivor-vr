@@ -1,0 +1,20 @@
+﻿=== TESTE VISUAL: pistola / escopeta / energia ===
+Data: 2026-11-28 23:42:38
+[PISTOLA] equipou=True arma='Weapon_Pistol'
+  arma: tint=False cor=metal original (sem tint) esperada=metal original => PASS
+  tiro: tipo=Bullet cor=#FF8C1A escala=(1.00, 1.00, 1.00) mesh=Mesh_Bullet mat=Mat_Bullet_Metal quantidade=1/1 => PASS
+  close-up: docs/screens/armas/visual_pistola.png => PASS
+  RESULTADO PISTOLA: PASS
+[ESCOPETA] equipou=True arma='Weapon_Shotgun'
+  arma: tint=True cor=#F5570F esperada=#F5570F => PASS
+  tiro: tipo=Pellet cor=#FF6B0F escala=(0.22, 0.22, 0.22) mesh=Sphere_Projectile mat=Mat_Projectile_Visual quantidade=7/7 => PASS
+  close-up: docs/screens/armas/visual_escopeta.png => PASS
+  RESULTADO ESCOPETA: PASS
+[ENERGIA] equipou=True arma='Weapon_Energy'
+  arma: tint=True cor=#0DC7FF esperada=#0DC7FF => PASS
+  tiro: tipo=EnergyBolt cor=#1FE6FF escala=(0.26, 0.26, 1.05) mesh=Sphere_Projectile mat=Mat_Projectile_Visual quantidade=1/1 => PASS
+  close-up: docs/screens/armas/visual_energia.png => PASS
+  RESULTADO ENERGIA: PASS
+
+Erros/exceções: 0
+RESULTADO: PASS
